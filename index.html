@@ -168,6 +168,26 @@ textarea.fl-field{min-height:120px;resize:vertical}
 .fl-foot{margin-top:auto;padding-top:32px;display:flex;gap:18px;justify-content:center;font-size:.85rem;color:var(--muted)}
 .fl-foot a{color:inherit}
 
+
+.fl-sticky{position:sticky;top:0;z-index:5;background:var(--paper);margin:-16px -20px 0;padding:14px 20px 0}
+.fl-sticky .fl-bar{margin:10px 0 12px}
+.fl-sec{margin-top:34px;scroll-margin-top:84px}
+.fl-sec:first-of-type{margin-top:18px}
+.fl-sec>h3{display:flex;gap:10px;align-items:center;font:800 1.3rem/1.2 "Bricolage Grotesque",sans-serif;margin:0;text-align:left}
+.fl-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:800 .95rem "DM Sans",sans-serif}
+.fl-n.ok{background:#1d9b4a;color:#fff;font-size:0}
+.fl-n.ok::after{content:"\2713";font-size:.95rem}
+.fl-sec .fl-sub{margin-top:8px}
+.fl-q{margin-top:22px;font-weight:700}
+.fl-q small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
+.fl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.fl-grid .opt{min-height:64px;padding:9px 11px;gap:10px;font-size:.98rem}
+.fl-grid .opt .th{width:44px;height:44px}
+.fl-chips button.on{background:var(--accent);color:#fff}
+.fl-small{margin-top:12px;padding:12px 14px;font-size:1rem}
+.fl-count{text-align:right;color:var(--muted);font-size:.85rem;margin-top:4px}
+.fl-err{color:var(--at);font-weight:700;min-height:1.3em;margin-top:12px}
+@media (min-width:700px){.fl-in{max-width:640px}.fl-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 <script src="/track.js"></script>
 </head>
@@ -247,9 +267,9 @@ textarea.fl-field{min-height:120px;resize:vertical}
 <footer><div class="wrap"><a href="#">Help and contact</a><a href="#">Legal notice</a><a href="#">Privacy Policy</a><a href="#">Terms</a><a href="#">Refund Policy</a><span>© 2026 birthdaywish.ai</span></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="flow" id="flow" role="dialog" aria-modal="true" aria-label="Create your birthday movie" hidden><div class="fl-in">
-<div class="fl-top"><button class="fl-ic" id="flBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="flStep">Step 1</span><span class="sp"></span><span id="flPct"></span><button class="fl-ic fl-x" id="flX" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<div class="fl-bar" aria-hidden="true"><i id="flBar"></i></div>
-<div id="flBody" aria-live="polite"></div>
+<div class="fl-sticky"><div class="fl-top"><strong id="flStep">Make your movie</strong><span class="sp"></span><span id="flPct">0 of 6 done</span><button class="fl-ic fl-x" id="flX" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="fl-bar" aria-hidden="true"><i id="flBar"></i></div></div>
+<div id="flBody"></div>
 <div class="fl-foot"><a href="#" onclick="return false">Legal notice</a><a href="#" onclick="return false">Privacy Policy</a></div>
 </div></div>
 
@@ -328,167 +348,195 @@ mn.querySelectorAll("a").forEach(function(a){a.addEventListener("click",function
 (function(){
 /* Supabase project birthdaywish. Public anon key only (insert-only via RLS). Never put a service_role key here. */
 var SB={url:"https://ykahqozxnddaojmnqclv.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrYWhxb3p4bmRkYW9qbW5xY2x2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODAzNDksImV4cCI6MjExMzA1NjM0OX0.U229brKJJ2_TPSXpNT53WXbbpiavAhBv3ReayPig4c0",bucket:"photos"};
-var fl=document.getElementById("flow"),body=document.getElementById("flBody"),stepEl=document.getElementById("flStep"),pctEl=document.getElementById("flPct"),barEl=document.getElementById("flBar"),backBtn=document.getElementById("flBack");
+var fl=document.getElementById("flow"),body=document.getElementById("flBody"),stepEl=document.getElementById("flStep"),pctEl=document.getElementById("flPct"),barEl=document.getElementById("flBar");
 var P=[
-{k:"My son",w:"your son",pos:"your son’s",c:1,t:6},
-{k:"My daughter",w:"your daughter",pos:"your daughter’s",c:1,t:9},
-{k:"My mom",w:"your mom",pos:"your mom’s",t:5},
-{k:"My dad",w:"your dad",pos:"your dad’s",t:0},
-{k:"My girlfriend or wife",w:"your partner",pos:"your partner’s",t:2},
-{k:"My boyfriend or husband",w:"your partner",pos:"your partner’s",t:11},
-{k:"My best friend",w:"your best friend",pos:"your best friend’s",t:10},
-{k:"My grandparent",w:"your grandparent",pos:"your grandparent’s",t:1},
-{k:"My colleague",w:"your colleague",pos:"your colleague’s",t:12},
-{k:"Someone else",w:"the birthday star",pos:"the birthday star’s",t:7}];
+{k:"My son",w:"your son",c:1,t:6},
+{k:"My daughter",w:"your daughter",c:1,t:9},
+{k:"My mom",w:"your mom",t:5},
+{k:"My dad",w:"your dad",t:0},
+{k:"My girlfriend or wife",w:"your partner",t:2},
+{k:"My boyfriend or husband",w:"your partner",t:11},
+{k:"My best friend",w:"your best friend",t:10},
+{k:"My grandparent",w:"your grandparent",t:1},
+{k:"My colleague",w:"your colleague",t:12},
+{k:"Someone else",w:"the birthday star",t:7}];
 var HM=[0,1,-1,4,5,6,8,9];
-var OWN={l:"Write your own answer",own:1};
-function pl(a){return a.concat([OWN])}
-var saveState="demo",saveId="",saveErr="",ret=false,A={},cur={i:0,f:null},stack=[],photos=[],ownMode=false,doneV=false,opener=null,curOpts=[];
+var KQ={
+ age:["Up to 3","4 to 5","6 to 7","8 to 10","11 to 17"],
+ loves:["Animals","Dinosaurs","Ponies and unicorns","Cars, trucks and trains","Knights and princesses","Outer space","Arts and crafts","Music and dancing","Sports"],
+ joins:["Stuffed animal","Pet","Brother or sister","Imaginary friend"],
+ world:["Castle with dragons","Pirates on the high seas","Enchanted forest with animals","Outer space with planets","Birthday carnival with rides"],
+ feel:["How much we love you","That you are brave","That you can do anything","That you are special"],
+ ph:"Maya won’t go to bed without her stuffed giraffe, Gerald. Last summer she rescued a snail from the driveway and we all had to walk around it for a week.",
+ ex:["A funny habit","A favourite memory together","Something they’re proud of","What makes them brave","Their best friend"]};
+var AQ={
+ age:["18 to 29","30s","40s","50s","60s","70 or older"],
+ loves:["Travel","Cooking and food","Music","Sports and fitness","Movies and books","Pets","Gardening and the outdoors"],
+ joins:["You","Their family","Close friends","Their pet","Their coworkers"],
+ world:["A cosy birthday dinner at home","A beach trip at sunset","A mountain cabin getaway","A big city rooftop night","Their hometown through the years"],
+ feel:["How much they are loved","How proud you are of them","That they changed your life","That they are one of a kind"],
+ ph:"We met when his dog stole my sandwich in the park. Every Sunday since, he makes pancakes and burns the first one. I want him to know I notice the little things.",
+ ex:["How we met","A funny habit","An inside joke","A trip we took together","What they do for everyone else"]};
+var MAXPIC=4;
+function fresh(){return{who:-1,name:"",date:"",age:"",loves:[],more:"",joins:[],world:"",feel:"",story:"",from:"",note:"",email:""}}
+var F=fresh(),photos=[],saved=false,saving=false,built=false,opener=null,seeking=false;
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function T(s){var p=P[A.who]||P[9];return s.replace(/\{w\}/g,p.w).replace(/\{pos\}/g,p.pos)}
-function kid(){return !!(P[A.who]&&P[A.who].c)}
-function seq(){return kid()?["who","age","world","loves","skill","feel","comp","photo","name","from","note","email","review"]:["who","age","world","loves","skill","moment","feel","comp","photo","name","from","note","email","review"]}
-var ST={
-who:{q:function(){return "Who is this movie for?"},sub:1,o:function(){return P.map(function(p,i){return{l:p.k,v:i,t:p.t}})}},
-age:{q:function(){return kid()?T("How old is {w} turning?"):"Which birthday is it?"},o:function(){return kid()?["Up to 3","4 to 5","6 to 7","8 to 10","11 to 17"]:["18 to 29","30s","40s","50s","60s","70 or older"]}},
-world:{q:function(){return kid()?T("Where does {pos} adventure take place?"):T("Where does {pos} story take place?")},o:function(){return kid()?["Castle with dragons","Pirates on the high seas","Enchanted forest with animals","Outer space with planets","Birthday carnival with rides"]:["A cosy birthday dinner at home","A beach trip at sunset","A mountain cabin getaway","A big city rooftop night","Their hometown through the years"]}},
-loves:{q:function(){return T("What does {w} love most right now?")},o:function(){return pl(kid()?[{l:"Animals",f:"animal"},"Cars, trucks and trains","Knights and princesses","Outer space","Arts and crafts","Music and dancing","Sports"]:["Travel","Cooking and food","Music","Sports and fitness","Movies and books","Pets","Gardening and the outdoors"])}},
-skill:{q:function(){return kid()?T("What is {w} great at?"):T("What is {w} known for?")},o:function(){return pl(kid()?[{l:"Being brave",f:"brave"},"Helping others","Running fast","Coming up with funny ideas","Climbing","Comforting others"]:["Making everyone laugh","Always being there for others","Working hard","Cooking for everyone","Big adventures","Giving great advice"])}},
-moment:{q:function(){return "Which moment should the movie remember?"},o:function(){return pl(["A trip we took together","A time they were there for me","An inside joke","Years of small everyday things"])}},
-feel:{q:function(){return T("What should {w} feel at the end?")},o:function(){return kid()?["How much we love you","That you are brave","That you can do anything","That you are special"]:["How much they are loved","How proud you are of them","That they changed your life","That they are one of a kind"]}},
-comp:{q:function(){return kid()?T("Who joins {w} on the adventure?"):T("Who joins {w} in the story?")},o:function(){return kid()?["Stuffed animal",{l:"Pet",f:"pet"},"Brother or sister","Imaginary friend"]:["You","Their family","Close friends",{l:"Their pet",f:"pet"},"Their coworkers"]}},
-photo:{type:"photo"},name:{type:"name"},from:{type:"from"},note:{type:"note"},email:{type:"email"},review:{type:"review"}
-};
-var FU={
-animal:{q:function(){return T("Which animal does {w} love most?")},o:function(){return pl(["Dinosaurs","Horses","Dogs","Cats","Unicorns"])}},
-brave:{q:function(){return T("When was {w} really brave?")},o:function(){return pl(["At the doctor","At the pool","In the dark","On the first day of daycare or school"])}},
-pet:{q:function(){return "What kind of pet is it?"},o:function(){return pl(["Dog","Cat","Bunny","Guinea pig","Horse","Hamster"])}}
-};
-function id(){return cur.f||seq()[cur.i]}
-function def(){return cur.f?FU[cur.f]:ST[seq()[cur.i]]}
-function opts(d){return d.o().map(function(x){return typeof x==="string"?{l:x}:x})}
-function go(i,f){stack.push({i:cur.i,f:cur.f});cur={i:i,f:f||null};ownMode=false;render()}
-function adv(){if(ret){ret=false;go(seq().length-1)}else go(cur.i+1)}
-function next(o){if(o&&o.f)go(cur.i,o.f);else adv()}
-function save(k,v){A[k]=v}
-function nm(){return A.name||"them"}
+function kid(){return F.who>=0&&!!P[F.who].c}
+function Q(){return kid()?KQ:AQ}
+function who(){return F.who>=0?P[F.who]:{w:"them"}}
+function nm(){return F.name.trim()||"them"}
+function okEmail(){return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(F.email.trim())}
+function $(id){return document.getElementById(id)}
 
-function head(q,sub,tag){return '<h2 id="flH" tabindex="-1">'+esc(q)+'</h2>'+(tag?'<div class="fl-tags"><b>Free preview</b><span>Takes 7 min.</span></div>':'')+(sub?'<p class="fl-sub">'+esc(sub)+'</p>':'')}
-function render(){
-var s=seq(),n=s.length,step=cur.i+1,d=def(),h="",t=d.type,k=id();
-stepEl.textContent="Step "+step+" of "+n;
-var pct=Math.round(step/n*100);pctEl.textContent=pct+"% done";barEl.style.width=pct+"%";
-if(doneV){stepEl.textContent="All done";pctEl.textContent="100% done";barEl.style.width="100%";h=doneHtml()}
-else if(!t){
- curOpts=opts(d);
- if(ownMode){
-  h=head(d.q())+'<form id="flF"><input class="fl-field" id="flI" maxlength="80" autocomplete="off" placeholder="Type your answer" aria-label="Your answer"><button class="cta fl-btn" type="submit">Next</button></form>';
- }else{
-  h=head(d.q(),0,cur.i===0&&!cur.f)+'<div class="fl-opts" role="group">'+curOpts.map(function(o,i){var on=A[k]===o.l||(k==="who"&&A.who===o.v);return '<button type="button" class="opt'+(on?' on':'')+'" data-i="'+i+'" aria-pressed="'+on+'">'+(o.t!=null?'<span class="th"><img alt="" src="'+IMG[o.t]+'"></span>':'')+'<span>'+esc(o.l)+'</span></button>'}).join('')+'</div>';
- }
-}else if(t==="photo"){
- h=head(T("Show us photos of {w}"),"Pick a photo of each person where they’re easy to see, ideally on their own.")+'<button type="button" class="fl-drop" id="flPick"><span>+</span>Choose photo</button><input type="file" id="flFile" accept="image/*" multiple hidden>'+(photos.length?'<div class="fl-ph">'+photos.map(function(p,i){return '<button type="button" data-r="'+i+'" aria-label="Remove photo '+(i+1)+'"><img alt="" src="'+p.u+'"></button>'}).join('')+'</div>':'')+(photos.length?'<button class="cta fl-btn" type="button" id="flGo">Continue with these photos</button>':'')+'<button class="fl-link" type="button" id="flSkip">Continue without a photo</button><p class="fl-note">You can send photos after you order. Photos stay on this device in this demo.</p>';
-}else if(t==="name"){
- h=head(T("What’s {pos} name?"))+'<form id="flF"><input class="fl-field" id="flI" maxlength="40" autocomplete="off" value="'+esc(A.name||"")+'" placeholder="For example, Max" aria-label="Name"><button class="cta fl-btn" type="submit" id="flGo">Next</button></form>';
-}else if(t==="from"){
- h=head("Who is the movie from?","This shows on the gift tag at the end.")+'<form id="flF"><input class="fl-field" id="flI" maxlength="40" autocomplete="off" value="'+esc(A.from||"")+'" placeholder="For example, Dad" aria-label="From"><div class="fl-chips">'+["Mom","Dad","The whole family","Your friends"].map(function(x){return '<button type="button" data-s="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><button class="cta fl-btn" type="submit" id="flGo">Next</button></form>';
-}else if(t==="note"){
- h=head("Add a few words for the end.","Optional. It appears as a note from you after the movie.")+'<form id="flF"><textarea class="fl-field" id="flI" maxlength="160" placeholder="Write a short note" aria-label="Note">'+esc(A.note||"")+'</textarea><div class="fl-chips">'+["Happy birthday. I’m so proud of you.","Thank you for everything.","Here’s to the best year yet."].map(function(x){return '<button type="button" data-s="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><button class="cta fl-btn" type="submit">Next</button></form>';
-}else if(t==="email"){
- h=head("Where should we send your free preview?","We email your movie preview and link here. No card needed.")+'<form id="flF" novalidate><input class="fl-field" id="flI" type="email" inputmode="email" maxlength="120" autocomplete="email" value="'+esc(A.email||"")+'" placeholder="you@example.com" aria-label="Email"><p class="fl-note" id="flErr" role="alert" style="color:var(--at);min-height:1.2em"></p><button class="cta fl-btn" type="submit" id="flGo">Next</button><p class="fl-note">We use your answers and photos only to make your movie.</p></form>';
-}else if(t==="review"){
- h=head("Here’s your movie brief.","Check the details, then get your free preview.")+'<div class="fl-sum">'+rows().map(function(r){return '<div class="fl-row"><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b>'+(r[2]?'<button type="button" data-e="'+r[2]+'">Change</button>':'')+'</div>'}).join('')+'</div><button class="cta fl-btn" type="button" id="flDone">Get my free preview</button>';
-}
-body.innerHTML=h;
-backBtn.setAttribute("aria-label",stack.length?"Back":"Close");
-var hd=document.getElementById("flH");if(hd)hd.focus({preventScroll:true});
-var inp=document.getElementById("flI");if(inp&&!doneV){inp.focus({preventScroll:true})}
-fl.scrollTop=0;
-}
-function rows(){
-var r=[["For",P[A.who]?P[A.who].k:"",null]];
-function add(l,v,id){if(v)r.push([l,v,id])}
-add("Birthday",A.age,"age");add("Setting",A.world,"world");
-add("Loves",A.loves?A.loves+(A.animal?" ("+A.animal+")":""):"","loves");
-add("Great at",A.skill?A.skill+(A.brave?" ("+A.brave+")":""):"","skill");
-add("Moment",A.moment,"moment");add("Feeling",A.feel,"feel");
-add("Joins them",A.comp?A.comp+(A.pet?" ("+A.pet+")":""):"","comp");
-add("Photos",photos.length?photos.length+" added":"None yet","photo");
-add("Email",A.email,"email");add("Name",A.name,"name");add("From",A.from,"from");add("Note",A.note||"None","note");
-r[0][2]="who";return r}
-function brief(){return "Birthday movie brief (birthdaywish.ai)\n"+rows().map(function(r){return r[0]+": "+r[1]}).join("\n")}
-function doneHtml(){
-var t,s,sum='<div class="fl-sum">'+rows().map(function(r){return '<div class="fl-row"><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>',btn='<button class="cta fl-btn" type="button" id="flCopy">Copy my brief</button>';
-if(saveState==="saving"){t="Saving your brief…";s="One moment."}
-else if(saveState==="saved"){t="Your preview for "+nm()+"’s movie is on its way.";s="We saved your answers"+(photos.length?" and photos":"")+". Your free preview (the animated character and the story) will be emailed to "+(A.email||"you")+" in a few minutes. Reference "+saveId.slice(0,8)+"."}
-else if(saveState==="error"){t="We couldn’t save your brief.";s=saveErr+" Your answers are still here, so you can try again.";btn='<button class="cta fl-btn" type="button" id="flRetry">Try again</button>'}
-else{t="Your brief for "+nm()+"’s movie is ready.";s="Saving isn’t connected yet, so nothing has been sent and no photos have left this device. Your answers are below if you want to keep them."}
-return '<h2 id="flH" tabindex="-1">'+esc(t)+'</h2><p class="fl-sub">'+esc(s)+'</p>'+sum+(saveState==="saving"?'':btn)+'<button class="fl-link" type="button" id="flClose">Back to the site</button>'}
+function sec(n,title,sub,inner){return '<section class="fl-sec" id="sec'+n+'" aria-labelledby="h'+n+'"><h3 id="h'+n+'"><span class="fl-n" id="n'+n+'">'+n+'</span><span id="t'+n+'">'+title+'</span></h3>'+(sub?'<p class="fl-sub">'+sub+'</p>':'')+inner+'</section>'}
+function qbox(label,sub,slot){return '<div class="fl-q" id="q-'+slot+'">'+label+(sub?'<small>'+sub+'</small>':'')+'</div><div data-slot="'+slot+'"></div>'}
+function chipHtml(k,multi){
+ return '<div class="fl-chips" role="group" aria-labelledby="q-'+k+'">'+Q()[k].map(function(x){
+  var on=multi?F[k].indexOf(x)>-1:F[k]===x;
+  return '<button type="button" class="'+(on?"on":"")+'" data-k="'+k+'" data-v="'+esc(x)+'" aria-pressed="'+on+'">'+esc(x)+'</button>'}).join("")+'</div>'}
+function slots(){
+ [["age",0],["loves",1],["joins",1],["world",0],["feel",0]].forEach(function(a){var el=body.querySelector('[data-slot="'+a[0]+'"]');if(el)el.innerHTML=chipHtml(a[0],a[1])})}
+function labels(){
+ var n=nm(),w=who().w;
+ var set=function(id,t){var e=$(id);if(e)e.textContent=t};
+ set("q-age",kid()?"How old are they turning?":"Which birthday is it?");
+ set("q-loves","What do they love most right now? Pick up to 3.");
+ set("q-joins",kid()?"Who joins them on the adventure?":"Who is in the story with them?");
+ set("q-world",kid()?"Where does the adventure take place?":"Where does the story take place?");
+ set("q-feel","What should they feel at the end?");
+ set("t5",F.who<0?"Their story":"Tell us about "+n);
+ var s=$("flStory");if(s)s.placeholder=Q().ph;
+ var x=$("flEx");if(x)x.innerHTML=Q().ex.map(function(e){return '<button type="button" data-ex="'+esc(e)+'">'+esc(e)+'</button>'}).join("")}
+function whoHtml(){return P.map(function(p,i){return '<button type="button" class="opt'+(F.who===i?" on":"")+'" data-who="'+i+'" aria-pressed="'+(F.who===i)+'"><span class="th"><img alt="" src="'+IMG[p.t]+'"></span><span>'+esc(p.k)+'</span></button>'}).join("")}
+function photoHtml(){
+ return photos.length?photos.map(function(p,i){return '<button type="button" data-r="'+i+'" aria-label="Remove photo '+(i+1)+'"><img alt="" src="'+p.u+'"></button>'}).join(""):""}
+
+function build(){
+ built=true;
+ body.innerHTML=
+ sec(1,"Who is it for?","",'<div class="fl-grid" id="flWho" role="group" aria-labelledby="h1"></div>')+
+ sec(2,"Their name","",'<input class="fl-field" id="flName" maxlength="40" autocomplete="off" placeholder="For example, Max" aria-label="Their name"><div class="fl-q">When is the birthday?<small>Optional. Helps us plan delivery.</small></div><input class="fl-field fl-date" id="flDate" type="date" aria-label="Birthday date" style="margin-top:10px">')+
+ sec(3,"Photos","Add one clear photo of each person who should be in the movie, ideally on their own and facing the camera. Up to "+MAXPIC+". Optional, but the character looks much more like them with one.",
+  '<button type="button" class="fl-drop" id="flPick"><span>+</span>Choose photos</button><input type="file" id="flFile" accept="image/jpeg,image/png,image/webp,image/heic" multiple hidden><div class="fl-ph" id="flPhotos"></div><p class="fl-note" id="flPhNote">Photos are resized on your device, location data is removed, and they are used only to make this movie.</p>')+
+ sec(4,"A few details","Tap what fits. Skip anything you like.",
+  qbox("","","age")+qbox("","","loves")+'<input class="fl-field fl-small" id="flMore" maxlength="60" autocomplete="off" placeholder="Anything else they love? (optional)" aria-label="Anything else they love">'+qbox("","","joins")+qbox("","","world")+qbox("","","feel"))+
+ sec(5,"Their story","Add a memory, a habit, an inside joke, how you met, something only you would know. Real details make the movie feel like them. Please leave out phone numbers and addresses.",
+  '<textarea class="fl-field" id="flStory" maxlength="800" rows="6" aria-label="Their story" aria-describedby="flCount"></textarea><div class="fl-count" id="flCount" aria-live="off">0 / 800</div><div class="fl-q">Need a nudge? Tap one to start.</div><div class="fl-chips" id="flEx"></div>')+
+ sec(6,"Your message","Shown on the gift tag and after the movie. Optional.",
+  '<input class="fl-field" id="flFrom" maxlength="40" autocomplete="off" placeholder="From, for example Dad" aria-label="From"><div class="fl-chips">'+["Mom","Dad","The whole family","Your friends"].map(function(x){return '<button type="button" data-s="'+esc(x)+'" data-into="flFrom">'+esc(x)+'</button>'}).join("")+'</div><textarea class="fl-field" id="flNote" maxlength="160" rows="3" placeholder="A few words for the end of the movie" aria-label="Note for the end"></textarea><div class="fl-chips">'+["Happy birthday. I’m so proud of you.","Thank you for everything.","Here’s to the best year yet."].map(function(x){return '<button type="button" data-s="'+esc(x)+'" data-into="flNote">'+esc(x)+'</button>'}).join("")+'</div>')+
+ sec(7,"Where should we send your free preview?","We email the animated character and story outline. No card needed.",
+  '<input class="fl-field" id="flEmail" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="you@example.com" aria-label="Email"><p class="fl-err" id="flErr" role="alert"></p><button class="cta fl-btn" type="button" id="flSubmit">Get my free preview</button><p class="fl-note">By continuing you agree to our terms and privacy policy.</p>');
+ $("flWho").innerHTML=whoHtml();slots();labels();$("flPhotos").innerHTML=photoHtml();progress()}
+
+function progress(){
+ var g={1:F.who>=0,2:!!F.name.trim(),3:photos.length>0,4:!!(F.age||F.world||F.feel||F.loves.length||F.joins.length||F.more.trim()),5:!!F.story.trim(),6:!!(F.from.trim()||F.note.trim()),7:okEmail()};
+ var core=[1,2,3,4,5,7],d=core.filter(function(n){return g[n]}).length;
+ for(var n=1;n<=7;n++){var b=$("n"+n);if(b)b.classList.toggle("ok",!!g[n])}
+ if(!saved){pctEl.textContent=d+" of "+core.length+" done";barEl.style.width=Math.round(d/core.length*100)+"%"}}
+
+function setWho(i){
+ var was=F.who,wasKid=kid();F.who=i;
+ if(was>=0&&wasKid!==kid()){F.age="";F.loves=[];F.joins=[];F.world="";F.feel=""}
+ $("flWho").innerHTML=whoHtml();slots();labels();progress();
+ if(was<0&&!seeking){var s=$("sec2");if(s)s.scrollIntoView({behavior:"smooth",block:"start"})}}
+
+function shrink(file){
+ return new Promise(function(res){
+  var ok=/^image\/(jpeg|png|webp|heic)$/.test(file.type);
+  var done=function(blob){res({u:URL.createObjectURL(blob),f:blob})};
+  var fallback=function(){if(ok&&file.size<=8*1024*1024)done(file);else res(null)};
+  var make=function(src,w,h){var s=Math.min(1,1600/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
+   var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);
+   c.toBlob(function(b){b?done(b):fallback()},"image/jpeg",.86)};
+  if(window.createImageBitmap){createImageBitmap(file,{imageOrientation:"from-image"}).then(function(b){make(b,b.width,b.height)},fallback)}
+  else{var im=new Image();im.onload=function(){make(im,im.naturalWidth,im.naturalHeight)};im.onerror=fallback;im.src=URL.createObjectURL(file)}})}
+
+function addPhotos(files){
+ var list=Array.prototype.slice.call(files).filter(function(f){return /^image\//.test(f.type)||/\.(heic|heif)$/i.test(f.name)}).slice(0,Math.max(0,MAXPIC-photos.length));
+ var note=$("flPhNote"),skipped=0;
+ Promise.all(list.map(shrink)).then(function(rs){
+  rs.forEach(function(r){if(r)photos.push(r);else skipped++});
+  $("flPhotos").innerHTML=photoHtml();progress();
+  if(note)note.textContent=skipped?"One photo couldn’t be used. Try a JPG or PNG.":"Photos are resized on your device, location data is removed, and they are used only to make this movie."})}
+
 function uuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
 function saveOrder(){
-if(!SB.url||!SB.key)return Promise.resolve({mode:"demo"});
-var oid=uuid(),H={apikey:SB.key,Authorization:"Bearer "+SB.key},paths=[];
-var ups=photos.filter(function(p){return p.f}).map(function(p,i){
- var ext=(p.f.type.split("/")[1]||"jpg").replace("jpeg","jpg").replace(/[^a-z0-9]/g,""),path=oid+"/"+(i+1)+"."+ext;paths.push(path);return{f:p.f,path:path}});
-var chain=Promise.resolve();
-ups.forEach(function(u){chain=chain.then(function(){return fetch(SB.url+"/storage/v1/object/"+SB.bucket+"/"+u.path,{method:"POST",headers:Object.assign({"Content-Type":u.f.type||"application/octet-stream"},H),body:u.f}).then(function(r){if(!r.ok)throw new Error("A photo didn’t upload ("+r.status+").")})})});
-return chain.then(function(){
- var ans={};Object.keys(A).forEach(function(k){if(["name","from","note","email"].indexOf(k)<0)ans[k]=A[k]});
- var row={id:oid,recipient:P[A.who].k,recipient_group:kid()?"child":"adult",recipient_name:A.name,from_name:A.from||null,note:A.note||null,email:A.email,answers:ans,photo_paths:paths,consent:true};
- if(window.BW){var at=BW.attr();Object.keys(at).forEach(function(k){row[k]=at[k]})}
- return fetch(SB.url+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json",Prefer:"return=minimal"},H),body:JSON.stringify(row)}).then(function(r){if(!r.ok)throw new Error("The server said no ("+r.status+").");return{mode:"saved",id:oid}})
-}).catch(function(e){if(e instanceof TypeError)throw new Error("Couldn’t reach the server.");throw e})}
-function doDone(){doneV=true;applyToPage();saveState="saving";render();
-saveOrder().then(function(r){saveState=r.mode;saveId=r.id||"";if(r.mode==="saved"&&window.BW)BW.track("track","Lead",{content_name:"preview_request"},{eventID:"lead-"+r.id});render()},function(e){saveState="error";saveErr=(e&&e.message)||"Something went wrong.";render()})}
-function jump(k){var i=seq().indexOf(k);if(i>=0){go(i)}}
-function goto(k){jump(k)}
+ var oid=uuid(),H={apikey:SB.key,Authorization:"Bearer "+SB.key},paths=[];
+ var ups=photos.map(function(p,i){var ext=((p.f.type||"image/jpeg").split("/")[1]||"jpg").replace("jpeg","jpg").replace(/[^a-z0-9]/g,""),path=oid+"/"+(i+1)+"."+ext;paths.push(path);return{f:p.f,path:path}});
+ var chain=Promise.resolve();
+ ups.forEach(function(u){chain=chain.then(function(){return fetch(SB.url+"/storage/v1/object/"+SB.bucket+"/"+u.path,{method:"POST",headers:Object.assign({"Content-Type":u.f.type||"image/jpeg"},H),body:u.f}).then(function(r){if(!r.ok)throw new Error("A photo didn’t upload ("+r.status+").")})})});
+ return chain.then(function(){
+  var ans={};["age","world","feel"].forEach(function(k){if(F[k])ans[k]=F[k]});
+  var loves=F.loves.slice();if(F.more.trim())loves.push(F.more.trim().slice(0,60));if(loves.length)ans.loves=loves;
+  if(F.joins.length)ans.joins=F.joins.slice();
+  var row={id:oid,recipient:P[F.who].k,recipient_group:kid()?"child":"adult",recipient_name:F.name.trim().slice(0,40),from_name:F.from.trim()||null,note:F.note.trim()||null,email:F.email.trim(),answers:ans,story:F.story.trim()||null,birthday_date:F.date||null,photo_paths:paths,consent:true};
+  if(window.BW){var at=BW.attr();Object.keys(at).forEach(function(k){row[k]=at[k]})}
+  return fetch(SB.url+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json",Prefer:"return=minimal"},H),body:JSON.stringify(row)}).then(function(r){if(!r.ok)throw new Error("The server said no ("+r.status+").");return oid})
+ }).catch(function(e){if(e instanceof TypeError)throw new Error("Couldn’t reach the server.");throw e})}
 
-body.addEventListener("click",function(e){
-var b=e.target.closest("button");if(!b)return;
-if(b.classList.contains("opt")){
- var o=curOpts[+b.dataset.i],k=id();
- if(o.own){ownMode=true;render();return}
- if(k==="who"){if(A.who!==o.v){A={who:o.v}}A.who=o.v;A.who_l=o.l}else A[k]=o.l;
- b.classList.add("on");
- Array.prototype.forEach.call(body.querySelectorAll(".opt"),function(x){if(x!==b)x.classList.remove("on")});
- setTimeout(function(){next(o)},230);return}
-if(b.dataset.s!=null){var inp=document.getElementById("flI");inp.value=b.dataset.s;inp.focus();return}
-if(b.dataset.r!=null){URL.revokeObjectURL(photos[+b.dataset.r].u);photos.splice(+b.dataset.r,1);render();return}
-if(b.dataset.e){ret=b.dataset.e!=="who";goto(b.dataset.e);return}
-if(b.id==="flPick"){document.getElementById("flFile").click();return}
-if(b.id==="flGo"&&document.getElementById("flF")==null){adv();return}
-if(b.id==="flSkip"){adv();return}
-if(b.id==="flDone"||b.id==="flRetry"){doDone();return}
-if(b.id==="flCopy"){var tx=brief();try{navigator.clipboard.writeText(tx).then(function(){toast("Brief copied.")},function(){toast("Couldn’t copy. Select the text instead.")})}catch(x){toast("Couldn’t copy. Select the text instead.")}return}
-if(b.id==="flClose"){closeFlow();return}
-});
-body.addEventListener("change",function(e){
-if(e.target.id==="flFile"){var fs=Array.prototype.slice.call(e.target.files).filter(function(f){return /^image\//.test(f.type)});
- fs.slice(0,Math.max(0,4-photos.length)).forEach(function(f){photos.push({u:URL.createObjectURL(f),f:f})});render()}});
-body.addEventListener("submit",function(e){
-e.preventDefault();var inp=document.getElementById("flI"),v=inp?inp.value.trim():"",k=seq()[cur.i];
-if(ownMode){if(!v)return;A[id()]=v;next();return}
-if(k==="name"){if(!v){inp.focus();return}A.name=v}
-if(k==="from"){A.from=v}
-if(k==="note"){A.note=v}
-if(k==="email"){if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){document.getElementById("flErr").textContent="Enter a valid email address.";inp.focus();return}A.email=v}
-adv()});
+function problems(){
+ var p=[];
+ if(F.who<0)p.push(["sec1","Pick who the movie is for."]);
+ if(!F.name.trim())p.push(["flName","Add their name."]);
+ if(!okEmail())p.push(["flEmail","Enter a valid email address so we can send the preview."]);
+ return p}
+function submit(){
+ if(saving)return;
+ var p=problems(),err=$("flErr");
+ if(p.length){err.textContent=p[0][1];var t=$(p[0][0]);if(t){t.scrollIntoView({behavior:"smooth",block:"center"});if(t.focus&&t.tagName==="INPUT")setTimeout(function(){t.focus({preventScroll:true})},350)}return}
+ saving=true;err.textContent="";var b=$("flSubmit");b.disabled=true;b.textContent="Saving…";
+ saveOrder().then(function(id){
+  saving=false;saved=true;
+  if(window.BW)BW.track("track","Lead",{content_name:"preview_request"},{eventID:"lead-"+id});
+  applyToPage();doneView(id)
+ },function(e){saving=false;b.disabled=false;b.textContent="Try again";err.textContent=((e&&e.message)||"Something went wrong.")+" Your answers are still here."})}
+function doneView(id){
+ stepEl.textContent="All done";pctEl.textContent="100% done";barEl.style.width="100%";
+ body.innerHTML='<section class="fl-sec"><h2 id="flH" tabindex="-1">Your preview for '+esc(nm())+'’s movie is on its way.</h2><p class="fl-sub">We saved your answers'+(photos.length?" and photos":"")+'. Your free preview, the animated character and the story, will be emailed to '+esc(F.email.trim())+' in a few minutes. Reference '+esc(id.slice(0,8))+'.</p><button class="cta fl-btn" type="button" id="flClose">Back to the site</button></section>';
+ fl.scrollTop=0;var h=$("flH");if(h)h.focus({preventScroll:true})}
 
 function applyToPage(){
-var q=document.querySelector(".poster .t");if(q&&A.name)q.textContent=A.name+"’s Birthday";
-var tg=document.getElementById("tag");
-if(tg&&A.name)tg.innerHTML="For "+esc(A.name)+(A.from?", from "+esc(A.from):"")+(A.note?"<small>“"+esc(A.note)+"”</small>":"")}
-function back(){ret=false;if(doneV){doneV=false;render();return}if(stack.length){var p=stack.pop();cur=p;ownMode=false;render()}else closeFlow()}
+ var q=document.querySelector(".poster .t");if(q&&F.name.trim())q.textContent=F.name.trim()+"’s Birthday";
+ var tg=$("tag");
+ if(tg&&F.name.trim())tg.innerHTML="For "+esc(F.name.trim())+(F.from.trim()?", from "+esc(F.from.trim()):"")+(F.note.trim()?"<small>“"+esc(F.note.trim())+"”</small>":"")}
+
+function resetAll(){photos.forEach(function(p){try{URL.revokeObjectURL(p.u)}catch(e){}});photos=[];F=fresh();saved=false;saving=false;built=false;stepEl.textContent="Make your movie"}
 function closeFlow(){fl.hidden=true;document.body.style.overflow="";["header","main","footer"].forEach(function(s){var el=document.querySelector(s);if(el)el.inert=false});if(opener&&opener.focus)opener.focus()}
 window.openFlow=function(recipient,from){
-ret=false;saveState="demo";A={};cur={i:0,f:null};stack=[];photos=[];ownMode=false;doneV=false;opener=from||null;
-if(recipient!=null&&HM[recipient]>=0){A.who=HM[recipient];A.who_l=P[A.who].k;stack.push({i:0,f:null});cur={i:1,f:null}}
-fl.hidden=false;document.body.style.overflow="hidden";
-if(window.BW)BW.track("track","ViewContent",{content_name:"order_flow"});
-["header","main","footer"].forEach(function(s){var el=document.querySelector(s);if(el)el.inert=true});
-render()};
-backBtn.onclick=back;
-document.getElementById("flX").onclick=closeFlow;
+ opener=from||null;
+ if(saved)resetAll();
+ if(!built)build();
+ fl.hidden=false;document.body.style.overflow="hidden";
+ ["header","main","footer"].forEach(function(s){var el=document.querySelector(s);if(el)el.inert=true});
+ if(window.BW)BW.track("track","ViewContent",{content_name:"order_flow"});
+ seeking=true;if(recipient!=null&&HM[recipient]>=0)setWho(HM[recipient]);seeking=false;
+ fl.scrollTop=0;progress()};
+
+body.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.who!=null){setWho(+b.dataset.who);return}
+ if(b.dataset.k){
+  var k=b.dataset.k,v=b.dataset.v,multi=k==="loves"||k==="joins";
+  if(multi){var i=F[k].indexOf(v);if(i>-1)F[k].splice(i,1);else if(F[k].length<3)F[k].push(v)}
+  else F[k]=F[k]===v?"":v;
+  var el=body.querySelector('[data-slot="'+k+'"]');if(el)el.innerHTML=chipHtml(k,multi);
+  progress();return}
+ if(b.dataset.ex){var s=$("flStory"),add=b.dataset.ex+": ";if(s.value.length+add.length<=800){s.value=(s.value&&!/\s$/.test(s.value)?s.value+"\n":s.value)+add;F.story=s.value;$("flCount").textContent=s.value.length+" / 800";s.focus();s.setSelectionRange(s.value.length,s.value.length);progress()}return}
+ if(b.dataset.s!=null){var t=$(b.dataset.into);t.value=b.dataset.s;F[b.dataset.into==="flFrom"?"from":"note"]=t.value;progress();return}
+ if(b.dataset.r!=null){var ph=photos.splice(+b.dataset.r,1)[0];try{URL.revokeObjectURL(ph.u)}catch(x){}$("flPhotos").innerHTML=photoHtml();progress();return}
+ if(b.id==="flPick"){$("flFile").click();return}
+ if(b.id==="flSubmit"){submit();return}
+ if(b.id==="flClose"){closeFlow();return}
+});
+body.addEventListener("input",function(e){
+ var t=e.target,m={flName:"name",flDate:"date",flMore:"more",flStory:"story",flFrom:"from",flNote:"note",flEmail:"email"}[t.id];
+ if(!m)return;F[m]=t.value;
+ if(t.id==="flStory")$("flCount").textContent=t.value.length+" / 800";
+ if(t.id==="flName")labels();
+ if(t.id==="flEmail"||t.id==="flName"){var er=$("flErr");if(er&&er.textContent)er.textContent=""}
+ progress()});
+body.addEventListener("change",function(e){if(e.target.id==="flFile"){addPhotos(e.target.files);e.target.value=""}});
+$("flX").onclick=closeFlow;
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!fl.hidden)closeFlow()});
 
 function selIdx(){var bs=document.querySelectorAll("#chips button"),r=0;bs.forEach(function(b,i){if(b.getAttribute("aria-pressed")==="true")r=i});return r}

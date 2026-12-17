@@ -31,7 +31,11 @@ let passed = 0; const ok = (name) => { passed++; console.log("ok  " + name); };
 {
   const d = JSON.parse(orderData({ recipient: "My son", recipient_group: "child", recipient_name: "M".repeat(500), from_name: "Dad", note: "n".repeat(900), answers: { loves: "x".repeat(900) } }));
   assert(d.name.length === 40 && d.message_from_sender.length === 160 && d.answers.loves.length === 200);
-  ok("order data clipped before it reaches the model");
+  const d2 = JSON.parse(orderData({ recipient: "My son", recipient_group: "child", recipient_name: "Max", story: "s".repeat(2000), birthday_date: "2027-01-05", answers: { loves: ["a".repeat(300), "b", "c", "d", "e", "f", "g", "h"], age: "6 to 7" } }));
+  assert.equal(d2.story_from_sender.length, 800); assert.equal(d2.birthday_date, "2027-01-05");
+  assert.equal(d2.answers.loves.length, 6); assert.equal(d2.answers.loves[0].length, 80); assert.equal(d2.answers.age, "6 to 7");
+  assert(!("story_from_sender" in JSON.parse(orderData({ recipient: "x", recipient_group: "adult", recipient_name: "Z", answers: {} }))));
+  ok("order data clipped before it reaches the model (story and list answers too)");
 }
 
 const STRIPE_SESSION = (id, movie = "60s") => ({ id: "cs_test_1", client_reference_id: id, payment_status: "paid", amount_total: 2990, metadata: { movie } });
