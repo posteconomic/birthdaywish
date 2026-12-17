@@ -31,6 +31,7 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 :focus-visible{outline:3px solid #14b8a6;outline-offset:3px}
 </style>
+<script src="/track.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -57,7 +58,7 @@ function render(d){
   if(d.preview.character_url){var c2=el("div","card"),im=document.createElement("img");im.alt="The animated character for "+n;im.src=d.preview.character_url;c2.appendChild(im);parts.push(c2)}
   parts.push(el("h2",null,"The story"));var ol=document.createElement("ol");(d.preview.outline||[]).forEach(function(s){ol.appendChild(el("li",null,s))});parts.push(ol);
   parts.push(el("h2",null,"Love it? Pick a length to get the full movie"));
-  var pl=el("div","plans");(d.plans||[]).forEach(function(p){var a2=el("a");a2.href=p.url;a2.appendChild(el("span",null,p.label));a2.appendChild(el("b",null,p.price));pl.appendChild(a2)});parts.push(pl);
+  var pl=el("div","plans");(d.plans||[]).forEach(function(p){var a2=el("a");a2.href=p.url;a2.addEventListener("click",function(){if(window.BW)BW.track("track","InitiateCheckout",{content_name:p.label,value:Number(String(p.price).replace(/[^0-9.]/g,""))||undefined,currency:"USD"})});a2.appendChild(el("span",null,p.label));a2.appendChild(el("b",null,p.price));pl.appendChild(a2)});parts.push(pl);
   parts.push(el("p","note","Secure checkout by Stripe. You can add extras there."));
  } else if(d.status==="failed"){
   parts=[el("h1",null,"We hit a problem"),el("p","sub","Something went wrong making this movie. We have been told and will be in touch by email. Your payment, if any, is safe.")];

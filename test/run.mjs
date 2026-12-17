@@ -9,6 +9,7 @@ import { verifyStripeSignature } from "../lib/stripe.js";
 import { stitchClips } from "../lib/stitch.js";
 import { NotConfigured } from "../lib/errors.js";
 import { orderData } from "../lib/llm.js";
+import { createMeta, buildEvent, userData } from "../lib/meta.js";
 
 process.env.MOCK_VIDEO_PATH = process.env.MOCK_VIDEO_PATH || "/tmp/claude-0/s/427158299348/scratchpad/clip/clip.mp4";
 process.env.FFMPEG_PATH = process.env.FFMPEG_PATH || "ffmpeg";
@@ -224,6 +225,60 @@ const mkRig = (over = {}) => {
   await assert.rejects(() => llm.writeScript(ord, 4), /expected 4 scenes/);
   globalThis.fetch = realFetch; delete process.env.ANTHROPIC_API_KEY;
   ok("script writer: needs a key, wraps customer data as data, rejects a wrong scene count");
+}
+
+// ---- Meta Conversions API
+{
+  const sha = (x) => crypto.createHash("sha256").update(x).digest("hex");
+  const ord = { id: "11111111-1111-4111-8111-111111111111", email: "  Dad@Example.COM ", fbc: "fb.1.1700000000000.AbC", fbp: "fb.1.1700000000000.123", client_ua: "UA/1", tracking_ok: true, created_at: "2026-12-17T12:00:00.000Z", paid_at: "2026-12-17T12:30:00.000Z", amount_total: 2990, currency: "USD" };
+  const u = userData(ord);
+  assert.deepEqual(u.em, [sha("dad@example.com")]); assert.deepEqual(u.external_id, [sha(ord.id)]);
+  assert.equal(u.fbc, ord.fbc); assert.equal(u.fbp, ord.fbp); assert.equal(u.client_user_agent, "UA/1");
+  assert(!("client_ip_address" in u));
+  const ev = buildEvent("Purchase", ord, { eventId: "purchase-" + ord.id, timeMs: Date.parse(ord.paid_at), value: 29.9, currency: "usd" });
+  assert.equal(ev.event_name, "Purchase"); assert.equal(ev.action_source, "website"); assert.equal(ev.event_time, Math.floor(Date.parse(ord.paid_at) / 1000));
+  assert.deepEqual(ev.custom_data, { value: 29.9, currency: "USD" }); assert(ev.event_source_url.startsWith("https://"));
+  assert.deepEqual(userData({ id: ord.id }).em, undefined);
+
+  const calls = []; const now = () => Date.parse("2026-12-17T13:00:00Z");
+  const okFetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ events_received: 1 }), { status: 200 }); };
+  delete process.env.META_CAPI_TOKEN; delete process.env.META_TEST_EVENT_CODE;
+  assert.equal(createMeta({ fetchImpl: okFetch, now }).enabled(), false);
+  process.env.META_CAPI_TOKEN = "tok_secret";
+  const m = createMeta({ fetchImpl: okFetch, now });
+  assert.equal(await m.lead(ord), "sent");
+  assert(calls[0].url.endsWith("/2396417097774494/events") && !calls[0].url.includes("tok_secret") && !calls[0].url.includes("access_token"));
+  assert.equal(calls[0].body.access_token, "tok_secret"); assert.equal(calls[0].body.data[0].event_id, "lead-" + ord.id);
+  assert(!("test_event_code" in calls[0].body));
+  process.env.META_TEST_EVENT_CODE = "TEST123"; await m.purchase(ord);
+  assert.equal(calls[1].body.test_event_code, "TEST123"); assert.equal(calls[1].body.data[0].event_id, "purchase-" + ord.id); assert.equal(calls[1].body.data[0].custom_data.value, 29.9);
+  delete process.env.META_TEST_EVENT_CODE;
+  assert.equal(await m.lead({ ...ord, tracking_ok: false }), "skipped"); assert.equal(calls.length, 2);
+  assert.equal(await m.lead({ ...ord, created_at: "2026-12-01T00:00:00Z" }), "skipped"); // older than 7 days would fail the whole request
+  const bad = createMeta({ fetchImpl: async () => new Response(JSON.stringify({ error: { message: "Invalid token" } }), { status: 400 }), now });
+  await assert.rejects(() => bad.lead(ord), /400.*Invalid token/);
+  ok("meta events: hashed email, unhashed fbc/fbp/user agent, ids for dedupe, token in body only, skip untracked and stale, errors surface");
+
+  // through the pipeline: sent once, only for allowed visitors, retried after a failure, never blocks fulfilment
+  const sentEvents = []; let failNext = false;
+  const meta = createMeta({ now: () => r.clock.t, fetchImpl: async (url, init) => { if (failNext) { failNext = false; return new Response("{}", { status: 500 }); } sentEvents.push(...JSON.parse(init.body).data.map((d) => d.event_name + ":" + d.event_id)); return new Response("{}", { status: 200 }); } });
+  const r = mkRig({}); // rig has no meta; build a second pipeline around the same db
+  const p2 = createPipeline({ db: r.db, llm: { async writePreview() { return { title: "T", logline: "L", outline: ["1", "2", "3", "4"], character: "hat" }; }, async writeScript(o, n) { return { title: "T", scenes: Array.from({ length: n }, () => ({ narration: "n", prompt: "p" })) }; } }, mail: { async previewReady() {}, async movieReady() {}, async admin() {} }, getProvider: () => createMockProvider({ pollsBeforeDone: 1 }), stitchClips, meta, now: () => r.clock.t, pollMs: 10_000 });
+  r.db.orders.get(r.order.id).tracking_ok = true; r.db.orders.get(r.order.id).fbc = "fb.1.1.x";
+  const untracked = r.db.addOrder({ id: crypto.randomUUID(), email: "no@example.com", recipient: "My son", recipient_group: "child", recipient_name: "Z", answers: {}, tracking_ok: false });
+  failNext = true; let tk = await p2.tick();
+  assert.equal(tk.meta.errors, 1); assert.equal(sentEvents.length, 0); assert(!r.db.orders.get(r.order.id).capi_lead_at);
+  r.advance(11_000); tk = await p2.tick();
+  assert.deepEqual(sentEvents, ["Lead:lead-" + r.order.id]); assert(r.db.orders.get(r.order.id).capi_lead_at);
+  r.advance(11_000); await p2.tick(); assert.equal(sentEvents.length, 1); // not sent twice
+  assert(!r.db.orders.get(untracked.id).capi_lead_at);
+  assert.deepEqual(await p2.onPaid({ ...STRIPE_SESSION(r.order.id), currency: "usd" }, { fetchAddons: async () => [] }), { paid: r.order.id, scenes: 4 });
+  assert.equal(r.db.orders.get(r.order.id).currency, "USD");
+  r.advance(11_000); await p2.tick();
+  assert.deepEqual(sentEvents, ["Lead:lead-" + r.order.id, "Purchase:purchase-" + r.order.id]);
+  r.advance(11_000); await p2.tick(); assert.equal(sentEvents.length, 2);
+  delete process.env.META_CAPI_TOKEN;
+  ok("pipeline: Lead and Purchase sent once each for tracked orders, retried after an error, skipped for untracked, silent without a token");
 }
 
 console.log(`\n${passed} test groups passed`);

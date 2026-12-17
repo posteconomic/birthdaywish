@@ -31,6 +31,9 @@ Order status: `new → previewing → preview_ready → paid → generating → 
 | `PROVIDER` | image and video provider. `mock` is for tests only. A real one still has to be added in `lib/providers/`. |
 | `STRIPE_SECRET_KEY` (optional) | read-only key, lets the webhook record which add-ons were bought |
 | `ADMIN_EMAIL` (optional) | gets an email when an order fails |
+| `META_CAPI_TOKEN` (optional) | Meta Conversions API token (Events Manager → dataset "birthdaywish.ai" → Settings). Without it, no server events are sent |
+| `META_TEST_EVENT_CODE` (optional) | while testing, paste the code from Events Manager → Test Events; remove it for production |
+| `META_PIXEL_ID`, `META_GRAPH_VERSION` (optional) | default to the birthdaywish.ai dataset and `v26.0` |
 | `SITE_URL` (optional) | base URL used in emails, default is the vercel.app address |
 | `MAX_PREVIEWS_PER_DAY`, `MAX_PREVIEWS_PER_EMAIL_PER_DAY` (optional) | spend caps, defaults 50 and 3 |
 
@@ -41,3 +44,11 @@ A step whose key is missing just waits and retries every 5 minutes, so orders ar
 - Failed order: fix the cause, then in the Supabase SQL editor run `update jobs set status='queued', attempts=0, polls=0, run_after=now() where order_id='<id>' and status='failed'; update orders set status='paid', error=null where id='<id>';`
 - Stripe links are TEST mode. Put the live links in `lib/config.js` before launch.
 - Add-ons (song, card PDF, letter) are recorded on the order (`addons`) but not produced automatically yet.
+
+## Ad tracking (Meta)
+
+- `track.js` loads the Meta pixel (dataset `2396417097774494`) and stores the ad parameters (`utm_*`, `ad_id`, `adset_id`, `campaign_id`, `fbclid`) for 30 days. It does NOT load for visitors with a Europe time zone, Do Not Track or Global Privacy Control. Add a consent banner before running ads in the EU, UK or Switzerland.
+- Browser events: `PageView`, `ViewContent` (order flow opens), `Lead` (brief saved, `event_id = lead-<order id>`), `InitiateCheckout` (a plan is clicked on the preview page).
+- Server events (`lib/meta.js`, sent from the worker once a minute): `Lead` with the same id as the browser, and `Purchase` (`event_id = purchase-<order id>`, value from Stripe). Only for orders saved with `tracking_ok = true`. Email is SHA-256 hashed; `fbc`, `fbp` and the user agent are sent as-is. Failed sends retry for up to 6 days.
+- Ads should use this URL tag: `utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&ad_id={{ad.id}}&adset_id={{adset.id}}&campaign_id={{campaign.id}}`
+- No client IP is sent: orders are saved straight from the browser to Supabase, so the server never sees it.

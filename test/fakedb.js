@@ -11,6 +11,8 @@ export function createFakeDb(clock) {
     async getOrderByToken(t) { const o = [...orders.values()].find((x) => x.access_token === t); return o ? structuredClone(o) : null; },
     async updateOrder(id, patch) { Object.assign(orders.get(id), structuredClone(patch)); },
     async markPaid(id, patch) { const o = orders.get(id); if (!o || o.paid_at) return null; Object.assign(o, structuredClone(patch), { status: "paid", paid_at: iso() }); return structuredClone(o); },
+    async leadsToSend(sinceIso, n) { return structuredClone([...orders.values()].filter((o) => o.tracking_ok && !o.capi_lead_at && o.created_at >= sinceIso).slice(0, n)); },
+    async purchasesToSend(sinceIso, n) { return structuredClone([...orders.values()].filter((o) => o.tracking_ok && !o.capi_purchase_at && o.paid_at && o.paid_at >= sinceIso).slice(0, n)); },
     async countPreviewJobs({ sinceIso, email }) { return jobs.filter((j) => j.kind === "preview" && j.created_at >= sinceIso && (!email || orders.get(j.order_id).email === email)).length; },
     async createJob(j) { if (jobs.find((x) => x.order_id === j.order_id && x.kind === j.kind && x.seq === j.seq)) return null; const row = { id: crypto.randomUUID(), status: "queued", attempts: 0, polls: 0, provider_id: null, payload: {}, note: null, run_after: iso(), created_at: iso(), ...j }; jobs.push(row); return structuredClone(row); },
     async claimDueJobs(n) { const due = jobs.filter((j) => j.status === "queued" && j.run_after <= iso()).slice(0, n); due.forEach((j) => (j.status = "running")); return structuredClone(due); },

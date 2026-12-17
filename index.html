@@ -169,6 +169,7 @@ textarea.fl-field{min-height:120px;resize:vertical}
 .fl-foot a{color:inherit}
 
 </style>
+<script src="/track.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -434,10 +435,11 @@ ups.forEach(function(u){chain=chain.then(function(){return fetch(SB.url+"/storag
 return chain.then(function(){
  var ans={};Object.keys(A).forEach(function(k){if(["name","from","note","email"].indexOf(k)<0)ans[k]=A[k]});
  var row={id:oid,recipient:P[A.who].k,recipient_group:kid()?"child":"adult",recipient_name:A.name,from_name:A.from||null,note:A.note||null,email:A.email,answers:ans,photo_paths:paths,consent:true};
+ if(window.BW){var at=BW.attr();Object.keys(at).forEach(function(k){row[k]=at[k]})}
  return fetch(SB.url+"/rest/v1/orders",{method:"POST",headers:Object.assign({"Content-Type":"application/json",Prefer:"return=minimal"},H),body:JSON.stringify(row)}).then(function(r){if(!r.ok)throw new Error("The server said no ("+r.status+").");return{mode:"saved",id:oid}})
 }).catch(function(e){if(e instanceof TypeError)throw new Error("Couldn’t reach the server.");throw e})}
 function doDone(){doneV=true;applyToPage();saveState="saving";render();
-saveOrder().then(function(r){saveState=r.mode;saveId=r.id||"";render()},function(e){saveState="error";saveErr=(e&&e.message)||"Something went wrong.";render()})}
+saveOrder().then(function(r){saveState=r.mode;saveId=r.id||"";if(r.mode==="saved"&&window.BW)BW.track("track","Lead",{content_name:"preview_request"},{eventID:"lead-"+r.id});render()},function(e){saveState="error";saveErr=(e&&e.message)||"Something went wrong.";render()})}
 function jump(k){var i=seq().indexOf(k);if(i>=0){go(i)}}
 function goto(k){jump(k)}
 
@@ -482,6 +484,7 @@ window.openFlow=function(recipient,from){
 ret=false;saveState="demo";A={};cur={i:0,f:null};stack=[];photos=[];ownMode=false;doneV=false;opener=from||null;
 if(recipient!=null&&HM[recipient]>=0){A.who=HM[recipient];A.who_l=P[A.who].k;stack.push({i:0,f:null});cur={i:1,f:null}}
 fl.hidden=false;document.body.style.overflow="hidden";
+if(window.BW)BW.track("track","ViewContent",{content_name:"order_flow"});
 ["header","main","footer"].forEach(function(s){var el=document.querySelector(s);if(el)el.inert=true});
 render()};
 backBtn.onclick=back;
