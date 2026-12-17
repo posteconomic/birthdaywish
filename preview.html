@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your birthday movie · birthdaywish.ai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#faf3e7;--ink:#1c1640;--muted:#5e5883;--line:#e8dcc6;--surface:#f1e6d2;--accent:#d92b2b;--deep:#9e1414;--at:#d92b2b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#150f2e;--ink:#f4f1ff;--muted:#b5afd9;--line:#322b63;--surface:#1f1944;--at:#ff8076;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 "DM Sans",system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:0 20px 56px}
+header{display:flex;align-items:center;height:64px}
+.logo{font:800 1.3rem "Bricolage Grotesque",sans-serif;text-decoration:none;color:inherit}.logo span{color:var(--at)}
+h1{font:800 clamp(1.8rem,6vw,2.4rem)/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:8px 0 10px}
+h2{font:800 1.2rem "Bricolage Grotesque",sans-serif;margin:26px 0 8px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--surface);border-radius:18px;overflow:hidden;margin:16px 0}
+.card img,.card video{display:block;width:100%;height:auto}
+ol{padding-left:22px;margin:0}li{margin:8px 0}
+.plans{display:grid;gap:10px;margin:8px 0}
+.plans a{display:flex;justify-content:space-between;gap:12px;padding:15px 18px;border:2px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-weight:700;background:var(--paper)}
+.plans a:hover,.plans a:focus-visible{border-color:var(--accent)}.plans b{color:var(--at)}
+.btn{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;padding:16px;border-radius:14px;box-shadow:0 5px 0 var(--deep);margin:18px 0}
+.note{color:var(--muted);font-size:.88rem;text-align:center}
+.spin{width:38px;height:38px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;margin:26px auto}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+:focus-visible{outline:3px solid #14b8a6;outline-offset:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" href="/">birthdaywish<span>.ai</span></a></header>
+<main id="app" aria-live="polite"><div class="spin" role="status" aria-label="Loading"></div></main>
+</div>
+<script>
+(function(){
+var app=document.getElementById("app"),token=location.pathname.split("/").filter(Boolean).pop(),timer=null;
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function set(){app.textContent="";for(var i=0;i<arguments.length;i++)app.appendChild(arguments[i])}
+function waiting(h,p){return [el("h1",null,h),el("p","sub",p),el("div","spin")].map(function(n){if(n.className==="spin")n.setAttribute("role","status");return n})}
+function render(d){
+ var n=d.name||"them",parts=[];
+ if(d.status==="ready"&&d.movie_url){
+  parts.push(el("h1",null,n+"’s birthday movie"),el("p","sub","Happy birthday! Press play, or download it to keep."));
+  var c=el("div","card"),v=document.createElement("video");v.controls=true;v.playsInline=true;v.preload="metadata";v.src=d.movie_url;c.appendChild(v);parts.push(c);
+  var a=el("a","btn","Download the movie");a.href=d.movie_url;a.setAttribute("download",n+"-birthday-movie.mp4");parts.push(a);
+  parts.push(el("p","note","This link works for 30 days. Please save a copy."));
+ } else if(d.paid||d.status==="paid"||d.status==="generating"){
+  parts=waiting("Your movie is being made","Thank you! We are creating "+n+"’s movie now. It usually takes under 24 hours, and we will email you the moment it is ready. You can close this page.");
+ } else if(d.status==="preview_ready"&&d.preview){
+  parts.push(el("h1",null,d.preview.title||n+"’s birthday movie"),el("p","sub",d.preview.logline||""));
+  if(d.preview.character_url){var c2=el("div","card"),im=document.createElement("img");im.alt="The animated character for "+n;im.src=d.preview.character_url;c2.appendChild(im);parts.push(c2)}
+  parts.push(el("h2",null,"The story"));var ol=document.createElement("ol");(d.preview.outline||[]).forEach(function(s){ol.appendChild(el("li",null,s))});parts.push(ol);
+  parts.push(el("h2",null,"Love it? Pick a length to get the full movie"));
+  var pl=el("div","plans");(d.plans||[]).forEach(function(p){var a2=el("a");a2.href=p.url;a2.appendChild(el("span",null,p.label));a2.appendChild(el("b",null,p.price));pl.appendChild(a2)});parts.push(pl);
+  parts.push(el("p","note","Secure checkout by Stripe. You can add extras there."));
+ } else if(d.status==="failed"){
+  parts=[el("h1",null,"We hit a problem"),el("p","sub","Something went wrong making this movie. We have been told and will be in touch by email. Your payment, if any, is safe.")];
+ } else if(d.status==="held"){
+  parts=[el("h1",null,"Preview limit reached"),el("p","sub","We make a few previews per email each day. Please try again tomorrow.")];
+ } else {
+  parts=waiting("Making your preview…","We are turning the photo into an animated character and writing the story. This takes a few minutes. This page updates by itself, and we will email you too.");
+ }
+ set.apply(null,parts);
+ clearTimeout(timer);
+ var s=d.status;if(s==="ready"||s==="failed"||s==="held")return;
+ timer=setTimeout(load,(s==="preview_ready"&&!d.paid)?30000:10000);
+}
+function load(){
+ fetch("/api/order?t="+encodeURIComponent(token),{cache:"no-store"}).then(function(r){
+  if(r.status===404){set(el("h1",null,"We can’t find that page"),el("p","sub","Check the link in your email."));return}
+  if(!r.ok)throw 0;return r.json().then(render)
+ }).catch(function(){set(el("h1",null,"Couldn’t load"),el("p","sub","Please refresh in a moment."))});
+}
+load();
+})();
+</script>
+</body>
+</html>

@@ -168,12 +168,6 @@ textarea.fl-field{min-height:120px;resize:vertical}
 .fl-foot{margin-top:auto;padding-top:32px;display:flex;gap:18px;justify-content:center;font-size:.85rem;color:var(--muted)}
 .fl-foot a{color:inherit}
 
-.fl-pay{display:grid;gap:10px;margin:6px 0 4px}
-.fl-pay-h{font:800 1.15rem "Bricolage Grotesque",sans-serif;margin:22px 0 4px;text-align:center}
-.fl-pay a{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 18px;border:2px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none;font:700 1.05rem "DM Sans",sans-serif}
-.fl-pay a:hover,.fl-pay a:focus-visible{border-color:var(--accent)}
-.fl-pay a b{color:var(--at)}
-.fl-pay-n{display:block;text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -297,9 +291,8 @@ var Q=[["I’m simply overwhelmed!","It turned out so much more beautiful than I
 ["Mom cried, then asked to watch it again.","We played it at her birthday dinner and the whole table went quiet.","Sample review · Movie for her mom"]];
 put("car",Q.map(function(q){return '<figure class="q" style="margin:0"><div class="im"></div><div class="b"><span class="stars">★★★★★</span><b class="h">'+q[0]+'</b>'+q[1]+'<small>'+q[2]+'</small></div></figure>'}).join(''));
 put("gift",'<div class="sc"></div><div class="tag" id="tag"></div>');
-window.BW_PAY=[["60 seconds","$29.90","https://buy.stripe.com/test_4gMcN4dFKcX169jgCPf3a00"],["90 seconds","$39.90","https://buy.stripe.com/test_7sY4gy3166yDdBLgCPf3a01"],["2 minutes","$49.90","https://buy.stripe.com/test_7sYcN4bxCe15btD4U7f3a02"]]; /* Stripe Payment Links, TEST mode. Swap for live links before launch. */
-var P=[["60 seconds","$29.90",3,"https://buy.stripe.com/test_4gMcN4dFKcX169jgCPf3a00"],["90 seconds","$39.90",4,"https://buy.stripe.com/test_7sY4gy3166yDdBLgCPf3a01"],["2 minutes","$49.90",6,"https://buy.stripe.com/test_7sYcN4bxCe15btD4U7f3a02"]];
-put("tiers",P.map(function(p,i){var s='';for(var j=0;j<p[2];j++)s+='<div></div>';return '<div><div class="strip">'+s+'</div><a class="row'+(i==1?' pop':'')+'" href="'+p[3]+'" target="_blank" rel="noopener"><span>'+p[0]+'</span><span class="pr">'+p[1]+' →</span></a></div>'}).join(''));
+var P=[["60 seconds","$29.90",3],["90 seconds","$39.90",4],["2 minutes","$49.90",6]];
+put("tiers",P.map(function(p,i){var s='';for(var j=0;j<p[2];j++)s+='<div></div>';return '<div><div class="strip">'+s+'</div><a class="row cta-link'+(i==1?' pop':'')+'" href="#"><span>'+p[0]+'</span><span class="pr">'+p[1]+' →</span></a></div>'}).join(''));
 var A=[["Your own song in the end credits","$24.90"],["Birthday card as a PDF","$9.90"],["Your letter at the end","$9.90"]];
 put("adds",A.map(function(a){return '<div class="ai"><div class="th"></div><b>'+a[0]+'</b><span class="pr">'+a[1]+'</span></div>'}).join(''));
 var chips=document.getElementById("chips");
@@ -423,15 +416,13 @@ add("Photos",photos.length?photos.length+" added":"None yet","photo");
 add("Email",A.email,"email");add("Name",A.name,"name");add("From",A.from,"from");add("Note",A.note||"None","note");
 r[0][2]="who";return r}
 function brief(){return "Birthday movie brief (birthdaywish.ai)\n"+rows().map(function(r){return r[0]+": "+r[1]}).join("\n")}
-function payHtml(){var L=window.BW_PAY;if(!L||!saveId)return"";
-return '<h3 class="fl-pay-h">Love it? Pick a length to order</h3><div class="fl-pay">'+L.map(function(p){return '<a href="'+p[2]+'?client_reference_id='+encodeURIComponent(saveId)+'&prefilled_email='+encodeURIComponent(A.email||"")+'" target="_blank" rel="noopener"><span>'+esc(p[0])+'</span><b>'+esc(p[1])+'</b></a>'}).join("")+'</div><small class="fl-pay-n">Secure checkout by Stripe. You can add extras there.</small>'}
 function doneHtml(){
 var t,s,sum='<div class="fl-sum">'+rows().map(function(r){return '<div class="fl-row"><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>',btn='<button class="cta fl-btn" type="button" id="flCopy">Copy my brief</button>';
 if(saveState==="saving"){t="Saving your brief…";s="One moment."}
-else if(saveState==="saved"){t="Your brief for "+nm()+"’s movie is in.";s="We saved your answers"+(photos.length?" and photos":"")+". Reference "+saveId.slice(0,8)+"."}
+else if(saveState==="saved"){t="Your preview for "+nm()+"’s movie is on its way.";s="We saved your answers"+(photos.length?" and photos":"")+". Your free preview (the animated character and the story) will be emailed to "+(A.email||"you")+" in a few minutes. Reference "+saveId.slice(0,8)+"."}
 else if(saveState==="error"){t="We couldn’t save your brief.";s=saveErr+" Your answers are still here, so you can try again.";btn='<button class="cta fl-btn" type="button" id="flRetry">Try again</button>'}
 else{t="Your brief for "+nm()+"’s movie is ready.";s="Saving isn’t connected yet, so nothing has been sent and no photos have left this device. Your answers are below if you want to keep them."}
-return '<h2 id="flH" tabindex="-1">'+esc(t)+'</h2><p class="fl-sub">'+esc(s)+'</p>'+sum+(saveState==="saved"?payHtml():'')+(saveState==="saving"?'':btn)+'<button class="fl-link" type="button" id="flClose">Back to the site</button>'}
+return '<h2 id="flH" tabindex="-1">'+esc(t)+'</h2><p class="fl-sub">'+esc(s)+'</p>'+sum+(saveState==="saving"?'':btn)+'<button class="fl-link" type="button" id="flClose">Back to the site</button>'}
 function uuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
 function saveOrder(){
 if(!SB.url||!SB.key)return Promise.resolve({mode:"demo"});

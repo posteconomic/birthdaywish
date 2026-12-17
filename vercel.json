@@ -1,10 +1,18 @@
 {
   "cleanUrls": true,
+  "rewrites": [{ "source": "/p/:token", "destination": "/preview.html" }],
+  "crons": [{ "path": "/api/worker", "schedule": "* * * * *" }],
+  "functions": {
+    "api/worker.js": { "maxDuration": 300, "includeFiles": "node_modules/ffmpeg-static/**" },
+    "api/stripe-webhook.js": { "maxDuration": 30 },
+    "api/order.js": { "maxDuration": 15 }
+  },
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Referrer-Policy", "value": "no-referrer" },
       { "key": "X-Frame-Options", "value": "DENY" }
-    ]}
+    ]},
+    { "source": "/preview.html", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
   ]
 }
