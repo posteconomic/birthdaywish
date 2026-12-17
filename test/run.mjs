@@ -41,7 +41,7 @@ let passed = 0; const ok = (name) => { passed++; console.log("ok  " + name); };
   ok("order data clipped before it reaches the model (story and list answers too)");
 }
 
-const STRIPE_SESSION = (id, movie = "60s") => ({ id: "cs_test_1", client_reference_id: id, payment_status: "paid", amount_total: 2990, metadata: { movie } });
+const STRIPE_SESSION = (id, movie = "60s") => ({ id: "cs_test_1", client_reference_id: id, payment_status: "paid", amount_total: 3900, metadata: { movie } });
 const mkRig = (over = {}) => {
   const clock = { t: Date.UTC(2026, 11, 17, 12, 0, 0) };
   const db = createFakeDb(clock);
@@ -237,14 +237,14 @@ const mkRig = (over = {}) => {
 // ---- Meta Conversions API
 {
   const sha = (x) => crypto.createHash("sha256").update(x).digest("hex");
-  const ord = { id: "11111111-1111-4111-8111-111111111111", email: "  Dad@Example.COM ", fbc: "fb.1.1700000000000.AbC", fbp: "fb.1.1700000000000.123", client_ua: "UA/1", tracking_ok: true, created_at: "2026-12-17T12:00:00.000Z", paid_at: "2026-12-17T12:30:00.000Z", amount_total: 2990, currency: "USD" };
+  const ord = { id: "11111111-1111-4111-8111-111111111111", email: "  Dad@Example.COM ", fbc: "fb.1.1700000000000.AbC", fbp: "fb.1.1700000000000.123", client_ua: "UA/1", tracking_ok: true, created_at: "2026-12-17T12:00:00.000Z", paid_at: "2026-12-17T12:30:00.000Z", amount_total: 3900, currency: "USD" };
   const u = userData(ord);
   assert.deepEqual(u.em, [sha("dad@example.com")]); assert.deepEqual(u.external_id, [sha(ord.id)]);
   assert.equal(u.fbc, ord.fbc); assert.equal(u.fbp, ord.fbp); assert.equal(u.client_user_agent, "UA/1");
   assert(!("client_ip_address" in u));
-  const ev = buildEvent("Purchase", ord, { eventId: "purchase-" + ord.id, timeMs: Date.parse(ord.paid_at), value: 29.9, currency: "usd" });
+  const ev = buildEvent("Purchase", ord, { eventId: "purchase-" + ord.id, timeMs: Date.parse(ord.paid_at), value: 39, currency: "usd" });
   assert.equal(ev.event_name, "Purchase"); assert.equal(ev.action_source, "website"); assert.equal(ev.event_time, Math.floor(Date.parse(ord.paid_at) / 1000));
-  assert.deepEqual(ev.custom_data, { value: 29.9, currency: "USD" }); assert(ev.event_source_url.startsWith("https://"));
+  assert.deepEqual(ev.custom_data, { value: 39, currency: "USD" }); assert(ev.event_source_url.startsWith("https://"));
   assert.deepEqual(userData({ id: ord.id }).em, undefined);
 
   const calls = []; const now = () => Date.parse("2026-12-17T13:00:00Z");
@@ -258,7 +258,7 @@ const mkRig = (over = {}) => {
   assert.equal(calls[0].body.access_token, "tok_secret"); assert.equal(calls[0].body.data[0].event_id, "lead-" + ord.id);
   assert(!("test_event_code" in calls[0].body));
   process.env.META_TEST_EVENT_CODE = "TEST123"; await m.purchase(ord);
-  assert.equal(calls[1].body.test_event_code, "TEST123"); assert.equal(calls[1].body.data[0].event_id, "purchase-" + ord.id); assert.equal(calls[1].body.data[0].custom_data.value, 29.9);
+  assert.equal(calls[1].body.test_event_code, "TEST123"); assert.equal(calls[1].body.data[0].event_id, "purchase-" + ord.id); assert.equal(calls[1].body.data[0].custom_data.value, 39);
   delete process.env.META_TEST_EVENT_CODE;
   assert.equal(await m.lead({ ...ord, tracking_ok: false }), "skipped"); assert.equal(calls.length, 2);
   assert.equal(await m.lead({ ...ord, created_at: "2026-12-01T00:00:00Z" }), "skipped"); // older than 7 days would fail the whole request

@@ -312,7 +312,7 @@ var Q=[["I’m simply overwhelmed!","It turned out so much more beautiful than I
 ["Mom cried, then asked to watch it again.","We played it at her birthday dinner and the whole table went quiet.","Sample review · Movie for her mom"]];
 put("car",Q.map(function(q){return '<figure class="q" style="margin:0"><div class="im"></div><div class="b"><span class="stars">★★★★★</span><b class="h">'+q[0]+'</b>'+q[1]+'<small>'+q[2]+'</small></div></figure>'}).join(''));
 put("gift",'<div class="sc"></div><div class="tag" id="tag"></div>');
-var P=[["60 seconds","$29.90",3],["90 seconds","$39.90",4],["2 minutes","$49.90",6]];
+var P=[["60 seconds","$39",3],["90 seconds","$49",4],["2 minutes","$59",6]];
 put("tiers",P.map(function(p,i){var s='';for(var j=0;j<p[2];j++)s+='<div></div>';return '<div><div class="strip">'+s+'</div><a class="row cta-link'+(i==1?' pop':'')+'" href="#"><span>'+p[0]+'</span><span class="pr">'+p[1]+' →</span></a></div>'}).join(''));
 var A=[["Your own song in the end credits","$24.90"],["Birthday card as a PDF","$9.90"],["Your letter at the end","$9.90"]];
 put("adds",A.map(function(a){return '<div class="ai"><div class="th"></div><b>'+a[0]+'</b><span class="pr">'+a[1]+'</span></div>'}).join(''));
