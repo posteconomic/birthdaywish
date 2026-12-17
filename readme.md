@@ -58,3 +58,13 @@ A step whose key is missing just waits and retries every 5 minutes, so orders ar
 - Server events (`lib/meta.js`, sent from the worker once a minute): `Lead` with the same id as the browser, and `Purchase` (`event_id = purchase-<order id>`, value from Stripe). Only for orders saved with `tracking_ok = true`. Email is SHA-256 hashed; `fbc`, `fbp` and the user agent are sent as-is. Failed sends retry for up to 6 days.
 - Ads should use this URL tag: `utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&ad_id={{ad.id}}&adset_id={{adset.id}}&campaign_id={{campaign.id}}`
 - No client IP is sent: orders are saved straight from the browser to Supabase, so the server never sees it.
+
+## Likeness test (run on your own computer)
+
+Before taking real orders, check that the photo-to-character step keeps a likeness. With your Higgsfield keys in your shell (never paste them into a chat):
+
+```
+HF_API_KEY_ID=... HF_API_KEY_SECRET=... node scripts/likeness.mjs child.jpg adult.jpg pet.jpg
+```
+
+It uploads each photo, runs the same prompt and model the pipeline uses, and saves the results to `likeness-out/`. Each photo costs one image generation. If the likeness is weak, change `HF_IMAGE_PATH` to another image-edit model, but check that model's request body first, because the field names differ per model.

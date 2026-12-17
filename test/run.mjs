@@ -12,6 +12,7 @@ import { orderData } from "../lib/llm.js";
 import { createMeta, buildEvent, userData } from "../lib/meta.js";
 import { createHiggsfieldProvider } from "../lib/providers/higgsfield.js";
 import { getProvider } from "../lib/providers/index.js";
+import { runLikeness } from "../scripts/likeness.mjs";
 
 process.env.MOCK_VIDEO_PATH = process.env.MOCK_VIDEO_PATH || "/tmp/claude-0/s/427158299348/scratchpad/clip/clip.mp4";
 process.env.FFMPEG_PATH = process.env.FFMPEG_PATH || "ffmpeg";
@@ -310,6 +311,26 @@ const mkRig = (over = {}) => {
   assert(keys.some((k) => k === "scene-" + o.id + "-0-0"));
   assert(refs.slice(1).every((u) => /character\.png/.test(u)), "scene videos reference the stored character image: " + refs.join(","));
   ok("provider calls: png stored as png, idempotency keys per order and attempt, scenes reference the character image");
+}
+
+// ---- likeness script (mocked HTTP)
+{
+  const dir = fs.mkdtempSync("/tmp/lk-"); const photo = dir + "/kid.jpg"; fs.writeFileSync(photo, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+  const API = "https://api.higgsfield.ai", seen = [];
+  const j = (o, code = 200) => ({ ok: code < 400, status: code, statusText: "x", json: async () => o, text: async () => JSON.stringify(o), arrayBuffer: async () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]) });
+  const fetchImpl = async (url, o = {}) => {
+    seen.push((o.method || "GET") + " " + url);
+    if (url.endsWith("/files/generate-upload-url")) return j({ public_url: "https://cdn/in.jpg", upload_url: "https://store/put", upload_headers: { "Content-Type": "image/jpeg" } });
+    if (url === "https://store/put") return j({});
+    if (o.method === "POST") { const b = JSON.parse(o.body); assert.deepEqual(b.image_urls, ["https://cdn/in.jpg"]); return j({ status: "queued", request_id: "q1", status_url: API + "/requests/q1/status" }); }
+    if (url.endsWith("/status")) return j({ status: "completed", images: [{ url: "https://cdn/out.png" }] });
+    return j({});
+  };
+  const res = await runLikeness({ files: [photo], env: { HF_API_KEY_ID: "a", HF_API_KEY_SECRET: "b" }, fetchImpl, out: dir + "/out", pollMs: 0, log: () => {}, sleepFn: async () => {} });
+  assert.deepEqual(res.map((r) => r.ok), [true]); assert(fs.existsSync(dir + "/out/kid.png"));
+  assert(seen[1].startsWith("PUT https://store/put"));
+  await assert.rejects(runLikeness({ files: [photo], env: {}, fetchImpl }), /HF_API_KEY_ID/);
+  ok("likeness script: uploads photo, same prompt and adapter, saves the result, refuses without keys");
 }
 
 // ---- Higgsfield adapter (mocked HTTP)
