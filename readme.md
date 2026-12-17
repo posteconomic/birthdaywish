@@ -28,7 +28,13 @@ Order status: `new → previewing → preview_ready → paid → generating → 
 | `CRON_SECRET` | protects `/api/worker` (Vercel Cron sends it automatically) |
 | `ANTHROPIC_API_KEY` | writes the story outline and script |
 | `RESEND_API_KEY`, `MAIL_FROM` | sends the emails (domain must be verified in Resend) |
-| `PROVIDER` | image and video provider. `mock` is for tests only. A real one still has to be added in `lib/providers/`. |
+| `PROVIDER` | image and video provider. Set to `higgsfield` for production. `mock` is for tests only. |
+| `HF_API_KEY_ID`, `HF_API_KEY_SECRET` | Higgsfield API credentials (sent as `Authorization: Key id:secret`) |
+| `HF_VIDEO_RESOLUTION` | optional, `480p`, `720p` (default) or `1080p` for the Seedance 2.5 scenes |
+| `HF_IMAGE_RESOLUTION`, `HF_IMAGE_ASPECT` | optional, character image size (defaults `1k`, `4:3`) |
+| `HF_VIDEO_AUDIO` | optional, set `false` to render scenes without generated audio |
+| `HF_IMAGE_PATH`, `HF_IMAGE_NOPHOTO_PATH`, `HF_VIDEO_PATH` | optional model endpoint overrides (defaults: `/alibaba/qwen-image-3/edit`, `/alibaba/qwen-image-3/text-to-image`, `/bytedance/seedance-2.5/reference-to-video`) |
+| `HF_BASE_URL` | optional, default `https://api.higgsfield.ai` |
 | `STRIPE_SECRET_KEY` (optional) | read-only key, lets the webhook record which add-ons were bought |
 | `ADMIN_EMAIL` (optional) | gets an email when an order fails |
 | `META_CAPI_TOKEN` (optional) | Meta Conversions API token (Events Manager → dataset "birthdaywish.ai" → Settings). Without it, no server events are sent |

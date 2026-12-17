@@ -10,6 +10,8 @@ import { stitchClips } from "../lib/stitch.js";
 import { NotConfigured } from "../lib/errors.js";
 import { orderData } from "../lib/llm.js";
 import { createMeta, buildEvent, userData } from "../lib/meta.js";
+import { createHiggsfieldProvider } from "../lib/providers/higgsfield.js";
+import { getProvider } from "../lib/providers/index.js";
 
 process.env.MOCK_VIDEO_PATH = process.env.MOCK_VIDEO_PATH || "/tmp/claude-0/s/427158299348/scratchpad/clip/clip.mp4";
 process.env.FFMPEG_PATH = process.env.FFMPEG_PATH || "ffmpeg";
@@ -283,6 +285,100 @@ const mkRig = (over = {}) => {
   r.advance(11_000); await p2.tick(); assert.equal(sentEvents.length, 2);
   delete process.env.META_CAPI_TOKEN;
   ok("pipeline: Lead and Purchase sent once each for tracked orders, retried after an error, skipped for untracked, silent without a token");
+}
+
+// ---- generated PNG is stored as PNG; submit calls carry idempotency keys; scenes use the stored character image
+{
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)]);
+  const keys = [], refs = [];
+  const mock = createMockProvider({ pollsBeforeDone: 1 });
+  const provider = {
+    name: "t",
+    async imageStart(a) { keys.push(a.key); refs.push(a.photoUrl); return mock.imageStart(a); },
+    async imageStatus(id) { const st = await mock.imageStatus(id); return st.state === "done" ? { state: "done", bytes: PNG } : st; },
+    async videoStart(a) { keys.push(a.key); refs.push(a.imageUrl); return mock.videoStart(a); },
+    videoStatus: (id) => mock.videoStatus(id)
+  };
+  const r = mkRig({ provider });
+  for (let i = 0; i < 8 && !r.sent.length; i++) { r.advance(11_000); await r.p.tick(); }
+  const o = r.db.orders.get(r.order.id);
+  assert.equal(o.preview.character_path, o.id + "/character.png");
+  assert(r.db.files.has("previews/" + o.id + "/character.png"));
+  assert.equal(keys[0], "char-" + o.id + "-0");
+  await r.p.onPaid(STRIPE_SESSION(o.id), { fetchAddons: async () => [] });
+  for (let i = 0; i < 12; i++) { r.advance(11_000); await r.p.tick(); }
+  assert(keys.some((k) => k === "scene-" + o.id + "-0-0"));
+  assert(refs.slice(1).every((u) => /character\.png/.test(u)), "scene videos reference the stored character image: " + refs.join(","));
+  ok("provider calls: png stored as png, idempotency keys per order and attempt, scenes reference the character image");
+}
+
+// ---- Higgsfield adapter (mocked HTTP)
+{
+  const calls = [];
+  let statuses = [];
+  const API = "https://api.higgsfield.ai";
+  const fetchImpl = async (url, o) => {
+    calls.push({ url, method: o.method, headers: o.headers, body: o.body ? JSON.parse(o.body) : null });
+    const res = (code, j) => ({ ok: code < 400, status: code, statusText: "x", text: async () => JSON.stringify(j) });
+    if (o.method === "POST") return res(200, { status: "queued", request_id: "r1", status_url: API + "/requests/r1/status", cancel_url: API + "/requests/r1/cancel" });
+    return statuses.shift() || res(200, { status: "queued" });
+  };
+  const env = { HF_API_KEY_ID: "kid", HF_API_KEY_SECRET: "sec", HF_VIDEO_RESOLUTION: "480p" };
+  const hf = createHiggsfieldProvider({ fetchImpl, env });
+  const res = (j, code = 200) => ({ ok: code < 400, status: code, statusText: "x", text: async () => JSON.stringify(j) });
+
+  // image with a photo -> Qwen edit, 1 reference, auth header, idempotency key
+  let r = await hf.imageStart({ photoUrl: "https://x/p.jpg", prompt: "make a character", key: "k1" });
+  assert.equal(r.id, API + "/requests/r1/status");
+  assert.equal(calls[0].url, API + "/alibaba/qwen-image-3/edit");
+  assert.equal(calls[0].headers.Authorization, "Key kid:sec");
+  assert.equal(calls[0].headers["Idempotency-Key"], "k1");
+  assert.deepEqual(calls[0].body, { prompt: "make a character", image_urls: ["https://x/p.jpg"], resolution: "1k", aspect_ratio: "4:3" });
+  // no photo -> text-to-image, prompt only
+  await hf.imageStart({ photoUrl: null, prompt: "p" });
+  assert.equal(calls[1].url, API + "/alibaba/qwen-image-3/text-to-image");
+  assert.deepEqual(calls[1].body, { prompt: "p" });
+  // video -> Seedance 2.5 reference-to-video, duration clamped, audio on
+  await hf.videoStart({ imageUrl: "https://x/c.png", prompt: "scene", seconds: 15 });
+  assert.equal(calls[2].url, API + "/bytedance/seedance-2.5/reference-to-video");
+  assert.deepEqual(calls[2].body, { prompt: "scene", image_urls: ["https://x/c.png"], duration: 15, resolution: "480p", aspect_ratio: "16:9", generate_audio: true });
+  await hf.videoStart({ imageUrl: "https://x/c.png", prompt: "s", seconds: 99 });
+  assert.equal(calls[3].body.duration, 30);
+  // statuses
+  statuses = [res({ status: "queued" }), res({ status: "in_progress" }), res({ status: "completed", images: [{ url: "https://cdn/o.png" }] })];
+  assert.equal((await hf.imageStatus(r.id)).state, "running");
+  assert.equal((await hf.imageStatus(r.id)).state, "running");
+  assert.deepEqual(await hf.imageStatus(r.id), { state: "done", url: "https://cdn/o.png" });
+  statuses = [res({ status: "completed", video: { url: "https://cdn/o.mp4" } })];
+  assert.deepEqual(await hf.videoStatus(r.id), { state: "done", url: "https://cdn/o.mp4" });
+  statuses = [res({ status: "completed" })];
+  assert.equal((await hf.videoStatus(r.id)).state, "failed");
+  statuses = [res({ status: "nsfw" })];
+  const ns = await hf.imageStatus(r.id); assert.equal(ns.state, "failed"); assert(/content check/.test(ns.error));
+  statuses = [res({ status: "failed" })]; assert.equal((await hf.videoStatus(r.id)).state, "failed");
+  statuses = [res({ status: "canceled" })]; assert.equal((await hf.videoStatus(r.id)).state, "failed");
+  // http errors surface with the status code; a bare request id builds the status URL
+  statuses = [res({ detail: "bad key" }, 401)];
+  await assert.rejects(hf.imageStatus("r9"), /Higgsfield 401: bad key/);
+  assert.equal(calls.at(-1).url, API + "/requests/r9/status");
+  // a status URL on another host is refused (no credentials leak)
+  await assert.rejects(hf.imageStatus("https://evil.example/requests/r1/status"), /another host/);
+  // an evil status_url in a submit response is ignored in favour of the request id
+  const evil = createHiggsfieldProvider({ env, fetchImpl: async () => res({ status: "queued", request_id: "r2", status_url: "https://evil.example/s" }) });
+  assert.equal((await evil.imageStart({ photoUrl: "https://x/p.jpg", prompt: "p" })).id, "r2");
+  // missing request id
+  const bad = createHiggsfieldProvider({ env, fetchImpl: async () => res({ status: "queued" }) });
+  await assert.rejects(bad.imageStart({ photoUrl: "https://x/p.jpg", prompt: "p" }), /request id/);
+  // keys missing -> NotConfigured (the job waits, attempts are not burned)
+  const nokey = createHiggsfieldProvider({ fetchImpl, env: {} });
+  await assert.rejects(nokey.imageStart({ photoUrl: "https://x/p.jpg", prompt: "p" }), (e) => e instanceof NotConfigured && /HF_API_KEY_ID/.test(e.message));
+  // factory
+  const prev = process.env.PROVIDER;
+  process.env.PROVIDER = "higgsfield"; assert.equal(getProvider().name, "higgsfield");
+  process.env.PROVIDER = "mock"; assert.equal(getProvider().name, "mock");
+  delete process.env.PROVIDER; assert.throws(() => getProvider(), NotConfigured);
+  if (prev) process.env.PROVIDER = prev;
+  ok("higgsfield adapter: qwen edit + seedance 2.5 bodies, auth, idempotency key, statuses, nsfw, bad host refused, missing keys wait");
 }
 
 console.log(`\n${passed} test groups passed`);
